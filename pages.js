@@ -62,7 +62,7 @@ export class Pages {
   count(f) { return Math.max(1, Math.round((f.scrollWidth + GAP) / (this.L.cw + GAP))); }
   probe(sec) { for (const f of this.pool) if (f.flow?.sec === sec && !(this.t && (f === this.t.front || f === this.t.back))) return f.flow; if (this.probeAt?.sec !== sec) { this.probeAt = this.mount(sec); this.gauge.replaceChildren(this.probeAt); this.heads(this.probeAt); } return this.probeAt; }
   colOf(f, off, frag) {
-    const base = f.getBoundingClientRect().left, C = this.L.cw + GAP, col = r => Math.floor((r.left - base + 2) / C); if (frag) { const e = f.querySelector(`[data-id="${CSS.escape(frag)}"]`), r = e?.getClientRects()[0]; if (r && r.height) return Math.max(0, col(r)); }
+    const fb = f.getBoundingClientRect(), base = fb.left, C = this.L.cw + GAP, zs = fb.width / f.offsetWidth || 1, col = r => Math.floor(((r.left - base) / zs + 2) / C); if (frag) { const e = f.querySelector(`[data-id="${CSS.escape(frag)}"]`), r = e?.getClientRects()[0]; if (r && r.height) return Math.max(0, col(r)); }
     const ix = index(f); if (!ix.nodes.length) return 0; let i = nodeAt(ix, clamp(off, 0, ix.n)); const r = document.createRange(); let k = clamp(off, 0, ix.n) - ix.at[i];
     for (let tries = 0; i < ix.nodes.length && tries < 60; i++, k = 0, tries++) { const d = ix.nodes[i].data; while (k < d.length && /\s/.test(d[k])) k++; if (k >= d.length) continue; r.setStart(ix.nodes[i], k); r.setEnd(ix.nodes[i], k + 1); const b = r.getClientRects()[0]; if (b && b.width + b.height) return Math.max(0, col(b)); }
     return Math.max(0, this.count(f) - 1);
@@ -78,6 +78,7 @@ export class Pages {
   at(v) { return this.L.sp ? [2 * v - 1, 2 * v] : [v]; }
   pagesAt(v = this.v) { return this.at(v).map(f => this.F[f]).filter(x => x?.t === 'p').map(x => x.p); }
   get page() { return this.pagesAt()[0] ?? 0; }
+  get side() { return !this.L.sp || !this.v ? 0 : this.F?.[2 * this.v - 1]?.t === 'end' ? 1 : -1; } // of two open pages, the one to read first: -1 left, 1 right
   get cover() { return this.flow && this.v === 0; }
   loc() { return this.cover ? { sec: 0, off: 0, cover: true } : this.posOf(this.page); }
   done(pos) { return this.flow ? (this.len[pos.sec] + pos.off) / this.len.at(-1) : this.N > 1 ? pos.sec / (this.N - 1) : 1; }
@@ -95,7 +96,7 @@ export class Pages {
   fill(e, p, [sec, col]) {
     if (e.flow?.sec !== sec) { e.pg.innerHTML = '<div class="hd"></div><div class="win"></div><div class="ft"></div>'; e.flow = this.mount(sec); e.pics = null; e.pg.children[1].append(e.flow); this.heads(e.flow); this.redraw(); }
     e.flow.style.transform = `translateX(${-col * (this.L.cw + GAP)}px)`; e.col = col; const c = this.chap(p), start = c?.page === p || (col === 0 && this.counts[sec] > 1); e.pg.children[0].textContent = start || (col === 0 && !c) ? '' : e.right && c ? c.title : this.doc.info.title; e.pg.children[2].textContent = p + 1;
-    e.pics ||= $$('img[data-src]', e.flow).map(im => [im, Math.floor((im.getBoundingClientRect().left - e.flow.getBoundingClientRect().left + 2) / (this.L.cw + GAP))]); for (const [im, c2] of e.pics) if (!im.src && Math.abs(c2 - col) < 2) this.pic(im.dataset.src).then(u => { if (u) im.src = u; });
+    if (!e.pics) { const fb = e.flow.getBoundingClientRect(), zs = fb.width / e.flow.offsetWidth || 1; e.pics = $$('img[data-src]', e.flow).map(im => [im, Math.floor(((im.getBoundingClientRect().left - fb.left) / zs + 2) / (this.L.cw + GAP))]); } for (const [im, c2] of e.pics) if (!im.src && Math.abs(c2 - col) < 2) this.pic(im.dataset.src).then(u => { if (u) im.src = u; });
   }
   pic(p) { if (!this.urls.has(p)) this.urls.set(p, /^data:/.test(p) ? Promise.resolve(p) : this.doc.pic(p).then(b => b && URL.createObjectURL(b)).catch(() => null)); return this.urls.get(p); }
   async paint(e, p) {
@@ -160,13 +161,20 @@ export class Pages {
   cancel() { const T = this.t; if (!T) return; cancelAnimationFrame(this.raf); this.clean(T); this.t = null; this.show(); }
   clean(T) { this.host.classList.remove('turning'); for (const e of [T.front, T.back]) if (e) { e.style.visibility = ''; e.lastChild.style.background = ''; } if (T.back && T.back !== this.blank) T.back.style.left = (this.L.sp && T.back.right ? this.L.W : 0) + 'px'; }
   finish() { const T = this.t; if (!T) return; if (T.drag || T.peek) this.cancel(); else this.commit(); }
-  jump(v) { this.finish(); const was = this.v; this.v = clamp(v, 0, this.V - 1); this.show(); this.on.turn?.(was); }
+  jump(v) { this.finish(); const was = this.v; this.v = clamp(v, 0, this.V - 1); this.show(); if (this.z > 1) { this.zy = 1e6; if (this.L.sp) this.zx = [1e6, 0, 20 - this.L.vw / 2][this.side + 1]; this.pan(0, 0); this.crisp(); } this.on.turn?.(was); } // a zoomed page starts at its top
   next(top) { this.finish(); return this.auto(this.v + 1, top); }
   prev(top) { this.finish(); return this.auto(this.v - 1, top); }
   go(pos) { this.finish(); const v = pos.cover ? 0 : this.viewOf(pos.page ?? this.pageOf(pos)); if (v !== this.v) this.auto(v); return v; }
 
-  /* ---------- Zoom, for PDF pages and comics ---------- */
-  zoomTo(z, cx, cy) { z = this.flow ? 1 : clamp(z, 1, 5); const r = this.host.getBoundingClientRect(), x = (cx ?? r.left + r.width / 2) - r.left - r.width / 2, y = (cy ?? r.top + r.height / 2) - r.top - r.height / 2, k = z / this.z; this.zx = x - (x - this.zx) * k; this.zy = y - (y - this.zy) * k; this.z = z; this.pan(0, 0); clearTimeout(this.zt); this.zt = setTimeout(() => { if (this.z > 1) for (const f of this.at(this.v)) { const e = this.live.get(f); if (e?.sheet && this.doc.draw) this.sharp(e); } }, 250); this.host.classList.toggle('zoomed', z > 1); this.on.zoom?.(z); }
+  /* ---------- Zoom ---------- */
+  zoomTo(z, cx, cy) { z = z < 1.02 ? 1 : Math.min(z, 5); if (this.t && z !== this.z) this.finish(); const r = this.host.getBoundingClientRect(), x = (cx ?? r.left + r.width / 2) - r.left - r.width / 2, y = (cy ?? r.top + r.height / 2) - r.top - r.height / 2, k = z / this.z; this.zx = x - (x - this.zx) * k; this.zy = y - (y - this.zy) * k; this.z = z; this.pan(0, 0); this.crisp(); this.host.classList.toggle('zoomed', z > 1); this.on.zoom?.(z); }
+  crisp() { clearTimeout(this.zt); this.zt = setTimeout(() => { if (this.z > 1 && this.doc.draw) for (const f of this.at(this.v)) { const e = this.live.get(f); if (e?.sheet && e.num >= 0) this.sharp(e); } }, 250); }
+  zoomBy(d) { // one step in or out, or straight to 1.5; the first step keeps the page to read first in place
+    const S = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5], z = d > 1 ? d : d > 0 ? S.find(x => x > this.z + .02) || 5 : S.findLast(x => x < this.z - .02) || 1, r = this.host.getBoundingClientRect(), L = this.L; this.zoomTo(z, r.left + r.width / 2 + (this.z === 1 ? this.side * L.W / 2 : 0), r.top + r.height * (this.z === 1 ? .12 : .4));
+  }
+  reveal({ sec, a, b }) { // while zoomed, move to these words when they are out of sight
+    if (this.z <= 1) return; const h = this.host.getBoundingClientRect(); for (const f of this.at(this.v)) { const e = this.live.get(f); if (e?.flow?.sec !== sec) continue; const w = e.getBoundingClientRect(), q = [...(rangeOf(e.flow, a, b)?.getClientRects() || [])].find(x => x.width && x.left >= w.left - 2 && x.left < w.right); if (!q) continue; const dx = q.left < h.left + 20 ? h.left + 40 - q.left : q.left > h.right - 80 ? h.left + h.width * .3 - q.left : 0, dy = q.top < h.top + 50 || q.bottom > h.bottom - 90 ? h.top + h.height * .35 - q.top : 0; return this.pan(dx, dy); }
+  }
   pan(dx, dy) { const L = this.L, w = (L.sp ? 2 : 1) * L.W * this.z, h = L.H * this.z, mx = Math.max(0, (w - L.vw) / 2 + 20), my = Math.max(0, (h - L.vh) / 2 + 20); if (this.z <= 1.001) this.zx = this.zy = 0; else { this.zx = clamp(this.zx + dx, -mx, mx); this.zy = clamp(this.zy + dy, -my, my); } this.book.style.transform = `translate(${this.zx + (this.shift || 0) * this.z}px,${this.zy}px) scale(${this.z})`; }
 
   /* ---------- Colours on the text ---------- */
@@ -190,14 +198,15 @@ export class Pages {
     const drag = e => { const T = this.t; if (!T) return; const [x, y] = local(e), { H } = this.L; if (T.touch) { const dx = e.clientX - d.x; const w = (T.rev ? -this.L.W : this.L.W), s = T.mir ? -1 : 1; this.fold([w + dx * s * T.k, (T.top ? 0 : H) + (e.clientY - d.y) * .55 + (T.top ? 1 : -1) * Math.min(26, Math.abs(dx) * .22)]); } else this.fold([T.mir ? -x : x, y]); };
     const start = (dir, top, touch) => { const T = this.begin(this.v + dir, top); if (T) { T.drag = true; T.touch = touch; T.k = this.L.sp ? 1.15 : 1.75; } return T; };
     h.addEventListener('pointerdown', e => {
-      if (e.button || !this.L || e.target.closest('button,input')) return; pts.set(e.pointerId, e); if (pts.size === 2 && !this.flow) { const [a, b] = [...pts.values()]; if (this.t?.drag) this.cancel(); pin = { r: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: this.z }; d = null; return; }
+      if (e.button || !this.L || e.target.closest('button,input')) return; pts.set(e.pointerId, e); if (pts.size === 2) { const [a, b] = [...pts.values()]; if (this.t?.drag) this.cancel(); pin = { r: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: this.z }; d = null; return; }
       if (this.t && !this.t.peek) this.finish(); const mouse = e.pointerType === 'mouse', sel = getSelection(); d = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), mouse, edge: mouse ? edge(e) : 0, had: !sel.isCollapsed, id: e.pointerId, vx: 0 };
       if (d.edge && mouse && !e.target.closest('a')) { e.preventDefault(); sel.removeAllRanges(); }
+      if (mouse && this.z > 1 && !e.target.closest('a')) { if (this.spotAt(e.clientX, e.clientY)) d.words = true; else { e.preventDefault(); sel.removeAllRanges(); } } // on words the mouse selects, on empty paper it moves the page
     }, O);
     addEventListener('pointermove', e => {
       if (pts.has(e.pointerId)) pts.set(e.pointerId, e); if (pin && pts.size >= 2) { const [a, b] = [...pts.values()], r = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); this.zoomTo(pin.z * r / pin.r, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2); return; }
       if (!d) { if (e.pointerType === 'mouse' && this.L && this.host.isConnected && !e.buttons) this.peek(e, local, h); return; } if (d.id !== e.pointerId) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.vx = d.vx * .6 + (e.clientX - d.lx) * .4; const mx = e.clientX - d.lx, my = e.clientY - d.ly; d.lx = e.clientX; d.ly = e.clientY; if (Math.hypot(dx, dy) > 6) d.moved = true; if (d.dead) return;
-      if (this.z > 1) { this.pan(mx, my); d.pan = true; return; } if (this.t?.drag) return drag(e); if (!d.moved) return;
+      if (this.z > 1) { if (d.words || !d.moved) return; if (!d.mouse && !d.pan && !getSelection().isCollapsed) { d.dead = true; return; } this.pan(d.pan ? mx : dx, d.pan ? my : dy); d.pan = true; return; } if (this.t?.drag) return drag(e); if (!d.moved) return;
       if (d.mouse) { if (d.edge) { if (this.t?.peek) { const top = this.t.top; this.cancel(); d.top = top; } const top = d.top ?? local({ clientX: d.x, clientY: d.y })[1] < this.L.H * .4; if (start(d.edge, top, false)) drag(e); else d.dead = true; } return; }
       if (!getSelection().isCollapsed || performance.now() - d.t > 480) { d.dead = true; return; } if (Math.abs(dy) > Math.abs(dx) * 1.3) { d.dead = true; if (dy > 60 || dy < -60) this.on.swipe?.(dy); return; }
       const dir = dx < 0 ? 1 : -1; if (this.v + dir < 0 || this.v + dir >= this.V) { d.dead = true; this.on.edge?.(dir); return; } if (set.turn === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches) { d.dead = true; this.jump(this.v + dir); return; } if (start(dir, local({ clientX: d.x, clientY: d.y })[1] < this.L.H * .3, true)) drag(e);
@@ -207,10 +216,12 @@ export class Pages {
       const T = this.t; if (T?.drag) { const { W } = this.L, sg = (T.mir || T.rev ? -1 : 1), vx = s.vx * sg, x = T.rev ? -T.P[0] : T.P[0]; T.drag = false; if (e.type === 'pointercancel') return this.settle(false); return this.settle(vx < -5 || (vx < 4 && x < W * (s.mouse ? .25 : .5))); }
       if (e.type === 'pointercancel' || s.pan || s.dead) return; if (s.moved && !s.edge) return; if (performance.now() - s.t > 600 && !s.mouse) return; if (this.t?.peek) this.cancel();
       const sel = getSelection(); if (!sel.isCollapsed) return; if (s.had) { return this.on.clear?.(); } const now = performance.now(), dbl = now - lastTap < 300; lastTap = now;
-      if (this.on.hit?.(e)) return; if (!this.flow && dbl && !s.mouse) { clearTimeout(this.tapT); return this.zoomTo(this.z > 1 ? 1 : 2.4, e.clientX, e.clientY); } const act = () => this.tap(e, s.mouse); if (!this.flow && !s.mouse) { clearTimeout(this.tapT); this.tapT = setTimeout(act, 260); } else act();
+      if (this.on.hit?.(e)) return; const hr = h.getBoundingClientRect(), hk = (e.clientX - hr.left) / hr.width, twice = !s.mouse && (!this.flow || this.z > 1 || (hk > .3 && hk < .7)); if (twice && dbl) { clearTimeout(this.tapT); return this.zoomTo(this.z > 1 ? 1 : this.flow ? 1.8 : 2.4, e.clientX, e.clientY); } const act = () => this.tap(e, s.mouse); if (twice) { // in a book only the middle waits for a second tap, so quick page turns stay quick
+        clearTimeout(this.tapT); this.tapT = setTimeout(act, 260); } else act();
     };
     addEventListener('pointerup', up, O); addEventListener('pointercancel', up, O);
-    h.addEventListener('wheel', e => { if (!this.L) return; e.preventDefault(); if (e.ctrlKey || e.metaKey) return this.flow ? null : this.zoomTo(this.z * Math.exp(-e.deltaY * .01), e.clientX, e.clientY); if (this.z > 1) return this.pan(-e.deltaX, -e.deltaY); const q = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, now = performance.now(), fresh = now - lastW > 160; lastW = now; if (fresh && Math.abs(q) > 2) { if (this.t && !this.t.peek) return; q > 0 ? this.next() : this.prev(); } }, { ...O, passive: false });
+    h.addEventListener('wheel', e => { if (!this.L) return; e.preventDefault(); if (e.ctrlKey || e.metaKey) return this.zoomTo(this.z * Math.exp(-clamp(e.deltaY, -25, 25) * .01), e.clientX, e.clientY); if (this.z > 1) return this.pan(-e.deltaX, -e.deltaY); const q = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, now = performance.now(), fresh = now - lastW > 160; lastW = now; if (fresh && Math.abs(q) > 2) { if (this.t && !this.t.peek) return; q > 0 ? this.next() : this.prev(); } }, { ...O, passive: false });
+    let gz = 1; for (const k of ['gesturestart', 'gesturechange', 'gestureend']) h.addEventListener(k, e => { e.preventDefault(); if (!this.L || pts.size) return; if (k === 'gesturestart') gz = this.z; else this.zoomTo(gz * e.scale, e.clientX, e.clientY); }, { ...O, passive: false }); // the trackpad in Safari
     h.addEventListener('dragstart', e => e.preventDefault(), O);
   }
   tap(e, mouse) { // the left page goes back, the right page goes on; on a touch screen the middle shows the menu
