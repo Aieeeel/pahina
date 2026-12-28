@@ -25,7 +25,13 @@ Two kinds of files stay closed. Kindle files need to become EPUB first, which th
 
 Press **Aa** at the top to choose the paper, the letters, their size, the space between lines and the margins. *Cream* is easy on the eyes in daylight. *Night* and *Black* are for reading in bed.
 
+The moon at the top, or the D key, switches to dark pages in one press. The sun brings your light paper back.
+
 A PDF has one more choice there. **Original pages** shows it exactly as it was made. **Book text** sets the words again in your own letters and size, which makes a difference on a phone.
+
+# One page or two
+
+On a wide screen the book lies open with two pages. Press the button with a single page at the top, or the P key, to show only one page at a time. Press it again to get both pages back.
 
 # Look closer
 
