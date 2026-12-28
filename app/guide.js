@@ -27,6 +27,12 @@ Press **Aa** at the top to choose the paper, the letters, their size, the space 
 
 A PDF has one more choice there. **Original pages** shows it exactly as it was made. **Book text** sets the words again in your own letters and size, which makes a difference on a phone.
 
+# Look closer
+
+Press the magnifying glass with a plus at the top to zoom in on small print, a map or a picture. On a phone, spread two fingers or double tap the middle of the page.
+
+Move around by scrolling, or drag with one finger. The number in the corner takes you back to normal size.
+
 # Highlights and notes
 
 Select some words with the mouse, or press and hold them on a phone. A small menu appears with four colours, a note, a copy button and *Look up*.

@@ -6,6 +6,7 @@ A private reader for your own books. The pages look and turn like paper.
 - **Online:** https://aieeeel.github.io/pahina/ (the `gh-pages` branch, a copy of `app/`). Only the app is public, never a book.
 - **Reads:** EPUB, PDF, Word (.docx), text, Markdown, saved web pages and .cbz comics. Not Kindle files, and not books locked by a store.
 - **Turn pages:** left and right arrow keys, the arrows at the sides, a click on the left or right page, a swipe, or pull a corner.
+- **Zoom:** the magnifying glass with a plus, two fingers (screen or trackpad), Ctrl and scroll, a double tap, or `z`. Up to 500%. Move by scrolling or dragging, `Esc` ends it.
 - **Where the books are:** only in the browser that added them, on that device. Settings can save one copy file with everything, and bring it back anywhere.
 - **Tests:** `node --test tests/core.test.js` and `node tests/offline.mjs`.
 
