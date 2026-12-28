@@ -7,8 +7,9 @@ A private reader for your own books. The pages look and turn like paper.
 - **Reads:** EPUB, PDF, Word (.docx), text, Markdown, saved web pages and .cbz comics. Not Kindle files, and not books locked by a store.
 - **Turn pages:** left and right arrow keys, the arrows at the sides, a click on the left or right page, a swipe, or pull a corner.
 - **Zoom:** the magnifying glass with a plus, two fingers (screen or trackpad), Ctrl and scroll, a double tap, or `z`. Up to 500%. Move by scrolling or dragging, `Esc` ends it.
+- **Full screen:** the button with four corners, or `f`. The pages take the whole width, and text gets wider margins on very wide screens so lines stay readable. PDF pages and comics keep their shape. The bars come back when the mouse touches the top or bottom. `Esc` leaves it. Hidden where the browser cannot do it (iPhone).
 - **Where the books are:** only in the browser that added them, on that device. Settings can save one copy file with everything, and bring it back anywhere.
-- **Tests:** `node --test tests/core.test.js` and `node tests/offline.mjs`.
+- **Tests:** `node --test tests/core.test.js`, `node tests/offline.mjs`, `node tests/zoom.mjs` and `node tests/full.mjs`.
 
 ## For whoever changes the code
 Plain HTML, CSS and JavaScript in `app/`, no build step. `pages.js` lays out and turns the pages, `reader.js` is the reading screen, `files.js` opens the file types, `core.js` has the parts without a screen, `store.js` keeps books on the device.

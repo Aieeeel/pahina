@@ -33,17 +33,18 @@ export class Pages {
 
   /* ---------- Sizes ---------- */
   box() {
-    const vw = this.host.clientWidth, vh = this.host.clientHeight, lean = this.lean = this.host.closest('.lean') !== null, cs = getComputedStyle(this.host), st = parseFloat(cs.getPropertyValue('--sat')) || 0, sb = parseFloat(cs.getPropertyValue('--sab')) || 0; let mode, W, H;
+    const vw = this.host.clientWidth, vh = this.host.clientHeight, lean = this.lean = this.host.closest('.lean') !== null, fs = this.fs = this.host.closest('.fs') !== null, cs = getComputedStyle(this.host), st = parseFloat(cs.getPropertyValue('--sat')) || 0, sb = parseFloat(cs.getPropertyValue('--sab')) || 0; let mode, W, H;
     if (!this.flow) this.ratio = (() => { const p = this.doc.pages[Math.min(1, this.doc.pages.length - 1)] || this.doc.pages[0] || { w: 2, h: 3 }; return p.w / p.h; })();
     mode = set.pages === '1' ? 'single' : set.pages === '2' && vw > 560 ? 'spread' : vw > vh * 1.05 && vw >= 760 ? 'spread' : 'single'; if (!this.flow && this.ratio > 1.15) mode = 'single';
-    const sp = mode === 'spread', padX = lean ? (sp ? 14 : 0) : 46, padY = lean ? (sp ? 8 : 0) : 14;
-    if (this.flow) {
+    const sp = mode === 'spread', padX = lean ? (sp ? 14 : 0) : fs ? 22 : 46, padY = lean ? (sp ? 8 : 0) : fs ? (this.flow ? 8 : 0) : 14;
+    if (this.flow && fs) { H = vh - padY * 2; W = sp ? (vw - padX * 2) / 2 : vw - padX * 2 - (lean && vw >= 600 ? 40 : 0); // full screen: the paper takes the whole screen
+    } else if (this.flow) {
       H = Math.min(vh - padY * 2, 1100); W = sp ? (vw - padX * 2) / 2 : vw - padX * 2;
       if (sp) W = Math.min(W, H * (H < 520 ? 1.05 : .74)); else if (vw >= 600) W = Math.min(W - (lean ? 40 : 0), H * .74); if (sp || vw >= 600) H = Math.min(H, W * 1.62);
     } else { const mw = sp ? (vw - padX * 2) / 2 : vw - padX * 2, mh = vh - padY * 2; H = Math.min(mh, mw / this.ratio); W = H * this.ratio; }
     W = Math.floor(W); H = Math.floor(H); const full = !sp && this.flow && vw < 600;
-    const fs = +((full ? 18 : clamp(W * .0325, 15, 20)) * 1.085 ** set.size).toFixed(2), lh = +(fs * set.space).toFixed(2), px = Math.round((full ? 25 : W * .115) * [.6, 1, 1.45][set.margin]), pt = Math.round(full ? st + 44 : clamp(H * .088, 34, 84)), pb = Math.round(full ? sb + 42 : clamp(H * .088, 34, 84)), cw = W - px * 2, ch = Math.floor((H - pt - pb) / lh) * lh;
-    return this.L = { mode, sp, W, H, fs, lh, px, pt, cw, ch, full, vw, vh, lean };
+    const ft = +((full ? 18 : fs ? clamp(W * .0325, 15, clamp(W * .0245, 20, 26)) : clamp(W * .0325, 15, 20)) * 1.085 ** set.size).toFixed(2), lh = +(ft * set.space).toFixed(2), side = (full ? 25 : W * .115) * [.6, 1, 1.45][set.margin], px = Math.round(fs && !full ? Math.max(side, (W - ft * [42, 35, 28][set.margin]) / 2) : side), /* wide paper gets wider margins, so a line stays easy to read */ pt = Math.round(full ? st + 44 : clamp(H * .088, 34, 84)), pb = Math.round(full ? sb + 42 : clamp(H * .088, 34, 84)), cw = W - px * 2, ch = Math.floor((H - pt - pb) / lh) * lh;
+    return this.L = { mode, sp, W, H, fs: ft, lh, px, pt, cw, ch, full, vw, vh, lean };
   }
   async layout(pos, step, saved) { // saved: page counts from last time, by layout
     const token = this.token = {}; this.finish(); const L = this.box(); this.drop(); this.probeAt = null; this.gauge.replaceChildren(); this.book.style.width = (L.sp ? 2 : 1) * L.W + 'px'; this.book.style.height = L.H + 'px'; this.zoomTo(1);
@@ -170,7 +171,8 @@ export class Pages {
   zoomTo(z, cx, cy) { z = z < 1.02 ? 1 : Math.min(z, 5); if (this.t && z !== this.z) this.finish(); const r = this.host.getBoundingClientRect(), x = (cx ?? r.left + r.width / 2) - r.left - r.width / 2, y = (cy ?? r.top + r.height / 2) - r.top - r.height / 2, k = z / this.z; this.zx = x - (x - this.zx) * k; this.zy = y - (y - this.zy) * k; this.z = z; this.pan(0, 0); this.crisp(); this.host.classList.toggle('zoomed', z > 1); this.on.zoom?.(z); }
   crisp() { clearTimeout(this.zt); this.zt = setTimeout(() => { if (this.z > 1 && this.doc.draw) for (const f of this.at(this.v)) { const e = this.live.get(f); if (e?.sheet && e.num >= 0) this.sharp(e); } }, 250); }
   zoomBy(d) { // one step in or out, or straight to 1.5; the first step keeps the page to read first in place
-    const S = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5], z = d > 1 ? d : d > 0 ? S.find(x => x > this.z + .02) || 5 : S.findLast(x => x < this.z - .02) || 1, r = this.host.getBoundingClientRect(), L = this.L; this.zoomTo(z, r.left + r.width / 2 + (this.z === 1 ? this.side * L.W / 2 : 0), r.top + r.height * (this.z === 1 ? .12 : .4));
+    const S = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5], z = d > 1 ? d : d > 0 ? S.find(x => x > this.z + .02) || 5 : S.findLast(x => x < this.z - .02) || 1, r = this.host.getBoundingClientRect(), L = this.L, first = this.z === 1 ? this.side : 0; this.zoomTo(z, r.left + r.width / 2 + first * L.W / 2, r.top + r.height * (this.z === 1 ? .12 : .4));
+    if (first) { const a = L.vw / 2 + this.zx - (first < 0 ? L.W * this.z : 0), b = a + L.W * this.z; if (a < 0) this.pan(-a, 0); else if (b > L.vw) this.pan(-Math.min(a, b - L.vw), 0); } // wide pages: bring all of that page into sight
   }
   reveal({ sec, a, b }) { // while zoomed, move to these words when they are out of sight
     if (this.z <= 1) return; const h = this.host.getBoundingClientRect(); for (const f of this.at(this.v)) { const e = this.live.get(f); if (e?.flow?.sec !== sec) continue; const w = e.getBoundingClientRect(), q = [...(rangeOf(e.flow, a, b)?.getClientRects() || [])].find(x => x.width && x.left >= w.left - 2 && x.left < w.right); if (!q) continue; const dx = q.left < h.left + 20 ? h.left + 40 - q.left : q.left > h.right - 80 ? h.left + h.width * .3 - q.left : 0, dy = q.top < h.top + 50 || q.bottom > h.bottom - 90 ? h.top + h.height * .35 - q.top : 0; return this.pan(dx, dy); }

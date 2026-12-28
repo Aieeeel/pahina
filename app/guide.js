@@ -33,6 +33,12 @@ Press the magnifying glass with a plus at the top to zoom in on small print, a m
 
 Move around by scrolling, or drag with one finger. The number in the corner takes you back to normal size.
 
+# Fill the whole screen
+
+Press the button with four corners at the top, or the F key, for full screen. The pages grow as wide as the screen. Move the mouse to the top for the menu, and press Esc to leave.
+
+An iPhone does not let a web page do this, so the button is not there. Add Pahina to your Home Screen instead, and it opens without the browser around it.
+
 # Highlights and notes
 
 Select some words with the mouse, or press and hold them on a phone. A small menu appears with four colours, a note, a copy button and *Look up*.
