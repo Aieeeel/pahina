@@ -35,7 +35,7 @@ export class Pages {
   box() {
     const vw = this.host.clientWidth, vh = this.host.clientHeight, lean = this.lean = this.host.closest('.lean') !== null, fs = this.fs = this.host.closest('.fs') !== null, cs = getComputedStyle(this.host), st = parseFloat(cs.getPropertyValue('--sat')) || 0, sb = parseFloat(cs.getPropertyValue('--sab')) || 0; let mode, W, H;
     if (!this.flow) this.ratio = (() => { const p = this.doc.pages[Math.min(1, this.doc.pages.length - 1)] || this.doc.pages[0] || { w: 2, h: 3 }; return p.w / p.h; })();
-    mode = set.pages === '1' ? 'single' : set.pages === '2' && vw > 560 ? 'spread' : vw > vh * 1.05 && vw >= 760 ? 'spread' : 'single'; if (!this.flow && this.ratio > 1.15) mode = 'single';
+    this.pair = vw > 560 && (this.flow || this.ratio <= 1.15); this.wide = vw > vh * 1.05 && vw >= 760; /* pair: two pages fit here, wide: Automatic would show them */ mode = this.pair && set.pages !== '1' && (set.pages === '2' || this.wide) ? 'spread' : 'single';
     const sp = mode === 'spread', padX = lean ? (sp ? 14 : 0) : fs ? 22 : 46, padY = lean ? (sp ? 8 : 0) : fs ? (this.flow ? 8 : 0) : 14;
     if (this.flow && fs) { H = vh - padY * 2; W = sp ? (vw - padX * 2) / 2 : vw - padX * 2 - (lean && vw >= 600 ? 40 : 0); // full screen: the paper takes the whole screen
     } else if (this.flow) {
