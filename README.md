@@ -1,0 +1,16 @@
+# Pahina
+
+A private reader for your own books. The pages look and turn like paper.
+
+- **Open it:** double-click `Open Pahina.command` (or run `sh serve.sh` and go to http://localhost:8732). It works without internet and without Claude.
+- **Online:** https://aieeeel.github.io/pahina/ (the `gh-pages` branch, a copy of `app/`). Only the app is public, never a book.
+- **Reads:** EPUB, PDF, Word (.docx), text, Markdown, saved web pages and .cbz comics. Not Kindle files, and not books locked by a store.
+- **Turn pages:** left and right arrow keys, the arrows at the sides, a click on the left or right page, a swipe, or pull a corner.
+- **Where the books are:** only in the browser that added them, on that device. Settings can save one copy file with everything, and bring it back anywhere.
+- **Tests:** `node --test tests/core.test.js` and `node tests/offline.mjs`.
+
+## For whoever changes the code
+Plain HTML, CSS and JavaScript in `app/`, no build step. `pages.js` lays out and turns the pages, `reader.js` is the reading screen, `files.js` opens the file types, `core.js` has the parts without a screen, `store.js` keeps books on the device.
+New files must be added to the list in `app/sw.js`; raise its version (`pahina-1`) when files are removed.
+Included work of others: PDF.js (Apache 2.0, `app/vendor/pdf/`) and the fonts Literata, EB Garamond, Atkinson Hyperlegible Next and Schibsted Grotesk (SIL Open Font License, texts in `app/fonts/LICENSES.txt`).
+Put a new version online: commit, then `git push origin main` and `git push origin $(git commit-tree HEAD:app -p origin/gh-pages -m "What changed"):refs/heads/gh-pages`.

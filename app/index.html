@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Pahina: your books, with pages that turn</title>
+<meta name="description" content="Read your own EPUB, PDF, Word and text files as a real book. Everything stays on your device.">
+<meta property="og:type" content="website"><meta property="og:title" content="Pahina: your books, with pages that turn"><meta property="og:description" content="Read your own EPUB, PDF, Word and text files as a real book. Everything stays on your device."><meta property="og:image" content="https://aieeeel.github.io/pahina/icon-512.png"><meta property="og:image:alt" content="Pahina icon: an open book"><meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#1d3b32">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Pahina">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="reader" hidden></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file" hidden>
+<noscript>Pahina needs JavaScript to open your books.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
